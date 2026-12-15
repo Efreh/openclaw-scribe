@@ -36,6 +36,8 @@ async function port() {
   const server = createServer(); server.listen(0, "127.0.0.1"); await once(server, "listening");
   const number = server.address().port; await new Promise((r) => server.close(r)); return number;
 }
+const hostVersion = (await command(["--version"])).match(/\b\d{4}\.\d+\.\d+(?:-[\w.-]+)?\b/)?.[0];
+assert.ok(hostVersion, "Could not read the test Gateway version");
 const gatewayPort = await port(), scribePort = await port();
 const media = JSON.parse(await command(["config", "get", "tools.media", "--json"], false));
 await writeFile(cfgPath, JSON.stringify({
@@ -119,7 +121,7 @@ try {
     assert.ok(!events.some((v) => v.type === "warning"), "native finalization must not use a demo fallback");
   }
   if (microphone) assert.ok(contents.includes("Микрофон"));
-  const proof = { ok: true, saveAudio, preview, microphone, asrBackend: asrConfig?.backend ?? "openclaw", packageVersion: version, hostVersion: "2026.10.7", sessionId, chunks: events.filter((v) => v.type === "ack").length, lines: events.filter((v) => v.type === "line").length, diarization, speakers, finalLines: finalLines.length, savedAudio: stopped.audio?.files ?? [], hasNativeSummary: session.hasSummary, isolatedProfile: root };
+  const proof = { ok: true, saveAudio, preview, microphone, asrBackend: asrConfig?.backend ?? "openclaw", packageVersion: version, hostVersion, sessionId, chunks: events.filter((v) => v.type === "ack").length, lines: events.filter((v) => v.type === "line").length, diarization, speakers, finalLines: finalLines.length, savedAudio: stopped.audio?.files ?? [], hasNativeSummary: session.hasSummary, isolatedProfile: root };
   await writeFile(join(root, "proof.json"), JSON.stringify(proof, null, 2)); console.log(JSON.stringify(proof, null, 2));
 } catch (error) {
   await writeFile(join(root, "gateway.log"), log); console.error(`Native proof diagnostics: ${root}/gateway.log`); throw error;

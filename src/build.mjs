@@ -9,6 +9,12 @@ import { fileURLToPath } from "node:url";
 const src = dirname(fileURLToPath(import.meta.url));
 const root = dirname(src);
 const pkg = JSON.parse(await readFile(join(src, "package.json"), "utf8"));
+const hostVersion = pkg.devDependencies.openclaw;
+if (!/^\d{4}\.\d+\.\d+(?:-[\w.-]+)?$/.test(hostVersion)) {
+  throw new Error("The Scribe build requires an exact OpenClaw SDK version");
+}
+const hostPackage = JSON.parse(await readFile(join(src, "node_modules/openclaw/package.json"), "utf8"));
+if (hostPackage.version !== hostVersion) throw new Error("Installed OpenClaw SDK does not match package.json");
 const dist = join(root, "dist");
 await rm(dist, { recursive: true, force: true });
 await mkdir(join(dist, "browser"), { recursive: true });
@@ -28,13 +34,13 @@ await json(join(dist, "plugin/package.json"), {
   name: "@efreh/openclaw-scribe", version: pkg.version, type: "module", license: "MIT",
   description: "Local browser audio and native OpenClaw meeting transcripts",
   repository: { type: "git", url: "https://github.com/Efreh/openclaw-scribe.git" },
-  engines: pkg.engines,
-  peerDependencies: { openclaw: "2026.10.7" }, peerDependenciesMeta: { openclaw: { optional: true } },
+  engines: hostPackage.engines,
+  peerDependencies: { openclaw: hostVersion }, peerDependenciesMeta: { openclaw: { optional: true } },
   files: ["index.js", "openclaw.plugin.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES", "gigaam-worker.py", "docs/asr.md", "docs/audio-flow.md", "docs/audio-retention-plan.md"],
   openclaw: {
     extensions: ["./index.js"],
-    compat: { pluginApi: "2026.10.7", minGatewayVersion: "2026.10.7" },
-    build: { openclawVersion: "2026.10.7", pluginSdkVersion: "2026.10.7" },
+    compat: { pluginApi: hostVersion, minGatewayVersion: hostVersion },
+    build: { openclawVersion: hostVersion, pluginSdkVersion: hostVersion },
   },
 });
 await mkdir(join(dist, "plugin/docs"), { recursive: true });
